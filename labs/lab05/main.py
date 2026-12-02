@@ -10,6 +10,7 @@ from labs.lab05.analysis import build_summary, clean_records, summarize_groups
 from labs.lab05.parsing import read_pages
 from shared.student import VARIANT_NUMBER
 
+# поріг швидкості вітру для варіанта 09 становить 15 м/с
 THRESHOLDS = {9: 15}
 
 
@@ -17,6 +18,7 @@ def _write_results(
     output_dir: Path, tables: dict[str, pd.DataFrame], summary_json: str
 ) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
+    # порожня папка захищає результати попередніх запусків від перезапису
     if any(output_dir.iterdir()):
         raise ValueError("Каталог результатів має бути порожнім.")
 

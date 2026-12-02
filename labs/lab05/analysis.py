@@ -23,12 +23,14 @@ def clean_records(
     dates = raw["observed_at"].str.strip().map(_parse_date, na_action="ignore")
     groups = raw["group"].str.strip()
     y_text = raw["y"].str.strip().fillna("")
+    # порожнє поле й тире означають пропуск швидкості вітру
     missing_y = y_text.isin(("", "—"))
     x = pd.to_numeric(raw["x"].str.strip().str.replace(",", "."), errors="coerce")
     y = pd.to_numeric(y_text.str.replace(",", "."), errors="coerce")
     invalid_x = ~(np.isfinite(x) & x.ge(0))
     invalid_y = ~missing_y & ~(np.isfinite(y) & y.ge(0))
 
+    # для кожного рядка зберігаємо першу причину відхилення
     reasons = pd.Series("", index=raw.index, dtype="string")
     for invalid, message in (
         (record_ids.eq("") | record_ids.isna(), "Порожній ідентифікатор запису."),
@@ -48,6 +50,7 @@ def clean_records(
         x=x.loc[valid].astype("float64"),
         y=y.loc[valid].astype("float64"),
     )
+    # для кожного ідентифікатора залишаємо перший придатний запис
     clean = candidates.drop_duplicates(subset="record_id", keep="first")
     quality = {
         "raw_count": len(raw),
@@ -63,6 +66,7 @@ def clean_records(
 
 def summarize_groups(clean: pd.DataFrame, threshold: float) -> pd.DataFrame:
     """Звести відомі значення y і кількість досягнень порога за групами."""
+    # зараховуємо також значення які дорівнюють порогу
     summary = (
         clean.assign(above_threshold=clean["y"].ge(threshold))
         .groupby("group", as_index=False, sort=True)
@@ -98,6 +102,7 @@ def summarize_y(clean: pd.DataFrame) -> dict[str, float | None]:
 
 def pearson_correlation(clean: pd.DataFrame) -> dict[str, int | float | str | None]:
     """Обчислити коефіцієнт Пірсона для повних пар із тих самих рядків."""
+    # для кореляції беремо лише рядки з відомими опадами й швидкістю вітру
     pairs = clean[["x", "y"]].dropna()
     count = len(pairs)
     if count < 3:

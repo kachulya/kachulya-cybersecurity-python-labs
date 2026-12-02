@@ -10,11 +10,13 @@ def parse_page(html: str, source_file: str) -> list[dict[str, str | int]]:
     if container is None:
         raise ValueError("Відсутній контейнер main#measurements.")
 
+    # шукаємо картки лише всередині контейнера зі спостереженнями
     cards = container.select("article.measurement")
     if not cards:
         raise ValueError("У main#measurements відсутні картки article.measurement.")
 
     records = []
+    # зберігаємо назву файла й номер картки щоб знайти запис у джерелі
     for card_index, card in enumerate(cards, start=1):
         time = card.select_one("time")
         records.append(
